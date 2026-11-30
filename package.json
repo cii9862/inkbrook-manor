@@ -1,0 +1,20 @@
+{
+  "name": "@ninjaml/inkbrook-manor",
+  "version": "0.1.0",
+  "description": "墨溪别院 · 把 dsh web UI 变成一座江南庄园：/manor 承载 three.js 庄园导航与新手十二课，原生 UI 注入庄园入口，试炼进度由 dsh 真实数据驱动",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "MIT"
+}

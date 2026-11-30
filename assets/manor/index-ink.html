@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>墨溪别院 · 庄园</title>
+<style>
+  :root{
+    --paper:#F7F1E3; --paper2:#EFE6D2; --ink:#2E2A20; --ink2:#7A6F58;
+    --line:#D8CBB0; --seal:#C0392B; --gold:#C9B37E; --green:#4E6E58;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--paper); color:var(--ink); min-height:100vh;
+    font-family:"KaiTi","STKaiti","SimSun",serif;
+    background-image:radial-gradient(circle at 20% 10%,rgba(201,179,126,.08),transparent 40%),
+                     radial-gradient(circle at 85% 80%,rgba(78,110,88,.07),transparent 45%);
+  }
+  header{padding:26px 34px 6px;display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+  h1{font-size:30px;letter-spacing:6px;font-weight:600}
+  .sub{color:var(--ink2);font-size:14px;letter-spacing:2px}
+  .headbtns{margin-left:auto;display:flex;gap:10px}
+  .hbtn{border:1px solid var(--line);border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer;
+        color:var(--ink);text-decoration:none;background:var(--paper2);font-family:inherit}
+  .hbtn:hover{border-color:var(--ink2);background:#EAE0C8}
+  .hbtn.primary{background:var(--green);color:#F7F1E3;border-color:var(--green)}
+  main{max-width:1180px;margin:0 auto;padding:10px 34px 60px}
+  /* 园况条 */
+  #park{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0 6px}
+  .chip{background:var(--paper2);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px;color:var(--ink2)}
+  .chip b{color:var(--ink);font-size:16px;font-family:Consolas,monospace;margin-left:4px}
+  .chip.off b{color:var(--ink2)}
+  /* 地图 */
+  #mapwrap{background:var(--paper2);border:1px solid var(--line);border-radius:16px;margin-top:14px;overflow:hidden;position:relative}
+  #mapwrap svg{display:block;width:100%;height:auto}
+  .bld{cursor:pointer}
+  .bld rect,.bld path{transition:filter .15s}
+  .bld:hover rect,.bld:hover path{filter:brightness(1.12)}
+  .bld .flag{display:none}
+  .bld.done .flag{display:block}
+  /* 课程 */
+  .sec{margin-top:26px}
+  .sec h2{font-size:20px;letter-spacing:4px;margin-bottom:4px}
+  .sec .note{color:var(--ink2);font-size:13px;margin-bottom:12px}
+  #lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:12px}
+  .lesson{background:var(--paper2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;position:relative}
+  .lesson .no{position:absolute;top:10px;right:12px;font-size:11px;color:var(--ink2);font-family:Consolas,monospace}
+  .lesson h3{font-size:16px;margin-bottom:6px;letter-spacing:1px}
+  .lesson .what{font-size:12.5px;color:var(--ink2);line-height:1.6;margin-bottom:8px}
+  .lesson .where{font-size:12px;color:var(--green);margin-bottom:10px}
+  .lesson .row{display:flex;gap:8px;align-items:center}
+  .act{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:3px 10px;cursor:pointer;
+       color:var(--ink);background:var(--paper);font-family:inherit;user-select:none}
+  .act:hover{border-color:var(--ink2)}
+  .act.claim{color:var(--green)}
+  .act.claimed{background:var(--green);color:#F7F1E3;border-color:var(--green);cursor:default}
+  .st{font-size:12px;color:var(--ink2)}
+  .lesson.done{border-color:var(--green);background:#EDF2EA}
+  .lesson.done h3::after{content:" ✓";color:var(--green)}
+  /* 进度 */
+  #prog{display:flex;align-items:center;gap:14px;margin-top:26px}
+  #progbar{flex:1;height:12px;background:var(--paper2);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  #progfill{height:100%;width:0;background:linear-gradient(90deg,var(--green),#7BA28A);transition:width .5s}
+  #progtext{font-size:14px;color:var(--ink2)}
+  footer{margin-top:36px;color:var(--ink2);font-size:12px;text-align:center;line-height:1.8}
+  .seal{display:inline-block;background:var(--seal);color:#F7F1E3;border-radius:6px;padding:2px 8px;
+        transform:rotate(-3deg);font-size:14px;margin-right:8px}
+  /* 课程卡弹层 */
+  #modal{position:fixed;inset:0;background:rgba(46,42,32,.45);display:none;align-items:center;justify-content:center;z-index:50}
+  #modal.show{display:flex}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;max-width:520px;width:92vw;
+        padding:24px 26px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  .card h3{font-size:19px;margin-bottom:10px;letter-spacing:2px}
+  .card .body{font-size:14px;line-height:1.9;color:var(--ink)}
+  .card .body b{color:var(--green)}
+  .card .path{margin-top:10px;font-size:13px;color:var(--ink2);background:var(--paper2);border-radius:8px;padding:10px 12px;line-height:1.8}
+  .card .btns{margin-top:16px;display:flex;gap:10px;justify-content:flex-end}
+  #toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#1E3328;color:#F2EADC;
+         padding:8px 18px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:60}
+  #toast.show{opacity:1}
+  @keyframes smoke{0%{opacity:.5;transform:translateY(0)}100%{opacity:0;transform:translateY(-14px)}}
+  .smoke{animation:smoke 3.2s infinite}
+  @keyframes ripple{0%{opacity:.5}100%{opacity:0;transform:scale(1.6)}}
+  .ripple{transform-origin:center;animation:ripple 3s infinite}
+  @keyframes drift{0%{transform:translateX(0)}100%{transform:translateX(140px)}}
+  .boat{animation:drift 14s linear infinite alternate}
+</style>
+</head>
+<body>
+<header>
+  <h1>墨溪别院</h1>
+  <span class="sub">江南水乡 · dsh 庄园导航 —— 你的 harness 就住在这座园子里</span>
+  <div class="headbtns">
+    <a class="hbtn primary" href="/">回到原生对话</a>
+    <a class="hbtn" href="/plugins/inkbrook-manor/api/snapshot" target="_blank">园况原档</a>
+  </div>
+</header>
+<main>
+  <div id="park">
+    <span class="chip">会话<b id="pSess">–</b></span>
+    <span class="chip">已装技能<b id="pSkill">–</b></span>
+    <span class="chip">工具痕迹<b id="pTool">–</b></span>
+    <span class="chip" id="pFresh">园况：<b id="pTime">–</b></span>
+  </div>
+
+  <div id="mapwrap">
+    <svg viewBox="0 0 1180 430" xmlns="http://www.w3.org/2000/svg">
+      <!-- 底纸 -->
+      <rect x="0" y="0" width="1180" height="430" fill="#EFE6D2"/>
+      <!-- 河道 -->
+      <path d="M0,300 C180,270 300,330 470,300 C640,270 760,330 930,300 C1040,282 1110,296 1180,290
+               L1180,350 C1040,356 900,340 720,352 C540,364 380,344 200,356 C120,361 60,352 0,348 Z" fill="#B9CDBB" opacity=".75"/>
+      <path d="M0,300 C180,270 300,330 470,300 C640,270 760,330 930,300 C1040,282 1110,296 1180,290"
+            fill="none" stroke="#8FAF9C" stroke-width="2" opacity=".6"/>
+      <!-- 水纹 -->
+      <g stroke="#8FAF9C" stroke-width="1.4" fill="none" opacity=".5">
+        <path d="M120,318 q18,-6 36,0 q18,6 36,0"/>
+        <path d="M420,322 q18,-6 36,0 q18,6 36,0"/>
+        <path d="M700,330 q18,-6 36,0 q18,6 36,0"/>
+        <path d="M980,316 q18,-6 36,0 q18,6 36,0"/>
+      </g>
+      <circle class="ripple" cx="560" cy="318" r="10" fill="none" stroke="#8FAF9C" stroke-width="1.5"/>
+      <!-- 石桥 -->
+      <path d="M480,268 Q520,238 560,268" fill="none" stroke="#A08C68" stroke-width="10" stroke-linecap="round"/>
+      <path d="M480,268 Q520,238 560,268" fill="none" stroke="#C9B37E" stroke-width="2" stroke-dasharray="2 6"/>
+      <!-- 乌篷船 -->
+      <g class="boat">
+        <path d="M300,316 q22,14 46,0 q-4,8 -23,8 q-19,0 -23,-8 Z" fill="#6B5335"/>
+        <path d="M310,316 q13,-16 26,0 Z" fill="#4E3D26"/>
+      </g>
+      <!-- 柳树 -->
+      <g>
+        <path d="M60,242 q-4,-30 6,-52" fill="none" stroke="#5B4A32" stroke-width="5"/>
+        <path d="M66,190 q-18,20 -14,52 M66,190 q4,26 22,40 M66,190 q16,10 30,8" fill="none" stroke="#7BA28A" stroke-width="3"/>
+      </g>
+      <!-- 炊烟 -->
+      <g fill="none" stroke="#9A8F78" stroke-width="3" stroke-linecap="round">
+        <path class="smoke" d="M912,168 q8,-12 2,-24" style="animation-delay:.4s"/>
+        <path class="smoke" d="M918,166 q9,-14 3,-28" style="animation-delay:1.6s"/>
+      </g>
+
+      <!-- 主宅（管家 · 原生对话） -->
+      <g class="bld" data-lesson="t1" transform="translate(150,140)">
+        <rect x="0" y="26" width="130" height="60" rx="6" fill="#DFD3B4" stroke="#A08C68" stroke-width="2"/>
+        <path d="M-10,28 L65,-8 L140,28 Z" fill="#8B5A3C" stroke="#6B4A32" stroke-width="2"/>
+        <rect x="50" y="44" width="30" height="42" fill="#5B4A32"/>
+        <rect x="14" y="40" width="22" height="20" fill="#F7F1E3" stroke="#A08C68"/>
+        <rect x="94" y="40" width="22" height="20" fill="#F7F1E3" stroke="#A08C68"/>
+        <text x="65" y="106" text-anchor="middle" font-size="15" fill="#2E2A20" font-family="KaiTi">墨伯主宅 · 对话</text>
+        <text x="65" y="124" text-anchor="middle" font-size="11" fill="#7A6F58">原生 UI · 输入条</text>
+        <text class="flag" x="140" y="6" font-size="15" fill="#4E6E58">✓</text>
+      </g>
+
+      <!-- 纸坊（技能） -->
+      <g class="bld" data-lesson="t3" transform="translate(345,90)">
+        <rect x="0" y="24" width="110" height="52" rx="6" fill="#E7DCC0" stroke="#A08C68" stroke-width="2"/>
+        <path d="M-8,26 L55,-4 L118,26 Z" fill="#8B5A3C" stroke="#6B4A32" stroke-width="2"/>
+        <rect x="40" y="38" width="28" height="38" fill="#5B4A32"/>
+        <text x="55" y="96" text-anchor="middle" font-size="15" fill="#2E2A20" font-family="KaiTi">纸坊 · 技能</text>
+        <text x="55" y="113" text-anchor="middle" font-size="11" fill="#7A6F58">技能面板 · 安装</text>
+        <text class="flag" x="118" y="4" font-size="15" fill="#4E6E58">✓</text>
+      </g>
+
+      <!-- 任务板（派工） -->
+      <g class="bld" data-lesson="t4" transform="translate(590,150)">
+        <rect x="0" y="18" width="96" height="62" rx="4" fill="#E7DCC0" stroke="#A08C68" stroke-width="2"/>
+        <path d="M8,18 L48,-6 L88,18 Z" fill="#8B5A3C" stroke="#6B4A32"/>
+        <rect x="14" y="30" width="30" height="22" fill="#F7F1E3" stroke="#A08C68"/>
+        <rect x="52" y="30" width="30" height="22" fill="#F7F1E3" stroke="#A08C68"/>
+        <rect x="14" y="56" width="68" height="14" fill="#F7F1E3" stroke="#A08C68"/>
+        <text x="48" y="100" text-anchor="middle" font-size="15" fill="#2E2A20" font-family="KaiTi">任务板 · 派工</text>
+        <text x="48" y="117" text-anchor="middle" font-size="11" fill="#7A6F58">jobs / 子代理</text>
+        <text class="flag" x="100" y="0" font-size="15" fill="#4E6E58">✓</text>
+      </g>
+
+      <!-- 藏书楼（会话卷宗） -->
+      <g class="bld" data-lesson="t5" transform="translate(770,70)">
+        <rect x="0" y="30" width="120" height="66" rx="6" fill="#DFD3B4" stroke="#A08C68" stroke-width="2"/>
+        <path d="M-10,32 L60,-6 L130,32 Z" fill="#8B5A3C" stroke="#6B4A32" stroke-width="2"/>
+        <rect x="46" y="48" width="28" height="48" fill="#5B4A32"/>
+        <rect x="12" y="44" width="24" height="18" fill="#F7F1E3" stroke="#A08C68"/>
+        <rect x="84" y="44" width="24" height="18" fill="#F7F1E3" stroke="#A08C68"/>
+        <text x="60" y="116" text-anchor="middle" font-size="15" fill="#2E2A20" font-family="KaiTi">藏书楼 · 会话卷宗</text>
+        <text x="60" y="133" text-anchor="middle" font-size="11" fill="#7A6F58">轨迹视图 · 工具树</text>
+        <text class="flag" x="130" y="8" font-size="15" fill="#4E6E58">✓</text>
+      </g>
+
+      <!-- 终端房 -->
+      <g class="bld" data-lesson="t9" transform="translate(930,170)">
+        <rect x="0" y="22" width="104" height="54" rx="6" fill="#E7DCC0" stroke="#A08C68" stroke-width="2"/>
+        <path d="M-8,24 L52,-4 L112,24 Z" fill="#8B5A3C" stroke="#6B4A32" stroke-width="2"/>
+        <rect x="34" y="36" width="36" height="40" fill="#2E2A20"/>
+        <rect x="38" y="40" width="28" height="3" fill="#7BA28A"/>
+        <rect x="38" y="48" width="20" height="3" fill="#7BA28A"/>
+        <text x="52" y="96" text-anchor="middle" font-size="15" fill="#2E2A20" font-family="KaiTi">终端房</text>
+        <text x="52" y="113" text-anchor="middle" font-size="11" fill="#7A6F58">侧栏 · 终端面板</text>
+        <text class="flag" x="112" y="4" font-size="15" fill="#4E6E58">✓</text>
+      </g>
+
+      <!-- 法器铺（MCP/插件） -->
+      <g class="bld" data-lesson="t12" transform="translate(1050,80)">
+        <rect x="0" y="20" width="100" height="50" rx="6" fill="#E7DCC0" stroke="#A08C68" stroke-width="2"/>
+        <path d="M-8,22 L50,-6 L108,22 Z" fill="#8B5A3C" stroke="#6B4A32" stroke-width="2"/>
+        <rect x="36" y="34" width="28" height="36" fill="#5B4A32"/>
+        <circle cx="50" cy="52" r="7" fill="#C9B37E" stroke="#8B5A3C"/>
+        <text x="50" y="90" text-anchor="middle" font-size="15" fill="#2E2A20" font-family="KaiTi">法器铺 · MCP</text>
+        <text x="50" y="107" text-anchor="middle" font-size="11" fill="#7A6F58">插件市场 · 连接器</text>
+        <text class="flag" x="108" y="2" font-size="15" fill="#4E6E58">✓</text>
+      </g>
+
+      <!-- 模型阁 -->
+      <g class="bld" data-lesson="t10" transform="translate(60,60)">
+        <rect x="0" y="20" width="100" height="50" rx="6" fill="#E7DCC0" stroke="#A08C68" stroke-width="2"/>
+        <path d="M-8,22 L50,-6 L108,22 Z" fill="#8B5A3C" stroke="#6B4A32" stroke-width="2"/>
+        <rect x="16" y="34" width="68" height="10" fill="#F7F1E3" stroke="#A08C68"/>
+        <rect x="16" y="50" width="68" height="10" fill="#F7F1E3" stroke="#A08C68"/>
+        <text x="50" y="90" text-anchor="middle" font-size="15" fill="#2E2A20" font-family="KaiTi">模型阁</text>
+        <text x="50" y="107" text-anchor="middle" font-size="11" fill="#7A6F58">设置 · 模型选择</text>
+        <text class="flag" x="108" y="2" font-size="15" fill="#4E6E58">✓</text>
+      </g>
+
+      <!-- 定时钟 -->
+      <g class="bld" data-lesson="t11" transform="translate(650,255)">
+        <rect x="0" y="16" width="90" height="52" rx="6" fill="#DFD3B4" stroke="#A08C68" stroke-width="2"/>
+        <circle cx="45" cy="40" r="16" fill="#F7F1E3" stroke="#A08C68" stroke-width="2"/>
+        <path d="M45,40 L45,30 M45,40 L53,44" stroke="#5B4A32" stroke-width="2.5" stroke-linecap="round"/>
+        <text x="45" y="88" text-anchor="middle" font-size="15" fill="#2E2A20" font-family="KaiTi">定时钟</text>
+        <text class="flag" x="94" y="0" font-size="15" fill="#4E6E58">✓</text>
+      </g>
+
+      <!-- 审批亭 / 提问亭 -->
+      <g class="bld" data-lesson="t7" transform="translate(240,255)">
+        <path d="M-6,20 L48,-4 L102,20 Z" fill="#8B5A3C" stroke="#6B4A32" stroke-width="2"/>
+        <rect x="6" y="20" width="84" height="34" fill="#E7DCC0" stroke="#A08C68" stroke-width="2"/>
+        <rect x="20" y="28" width="56" height="26" fill="#F7F1E3" stroke="#A08C68"/>
+        <text x="48" y="46" text-anchor="middle" font-size="12" fill="#C0392B" font-family="KaiTi">准 · 驳</text>
+        <text x="48" y="74" text-anchor="middle" font-size="15" fill="#2E2A20" font-family="KaiTi">审批亭</text>
+        <text x="48" y="91" text-anchor="middle" font-size="11" fill="#7A6F58">权限卡 · 允许/拒绝</text>
+        <text class="flag" x="102" y="0" font-size="15" fill="#4E6E58">✓</text>
+      </g>
+      <g class="bld" data-lesson="t8" transform="translate(388,268)">
+        <path d="M-6,16 L44,-4 L94,16 Z" fill="#8B5A3C" stroke="#6B4A32" stroke-width="2"/>
+        <rect x="6" y="16" width="76" height="30" fill="#E7DCC0" stroke="#A08C68" stroke-width="2"/>
+        <circle cx="24" cy="31" r="6" fill="#C9B37E" stroke="#8B5A3C"/>
+        <circle cx="44" cy="31" r="6" fill="#F7F1E3" stroke="#8B5A3C"/>
+        <circle cx="64" cy="31" r="6" fill="#F7F1E3" stroke="#8B5A3C"/>
+        <text x="44" y="66" text-anchor="middle" font-size="15" fill="#2E2A20" font-family="KaiTi">提问亭 · 选择题</text>
+        <text x="44" y="83" text-anchor="middle" font-size="11" fill="#7A6F58">agent 向你提问</text>
+        <text class="flag" x="94" y="-2" font-size="15" fill="#4E6E58">✓</text>
+      </g>
+
+      <!-- 后院仓库（产出） -->
+      <g class="bld" data-lesson="t6" transform="translate(790,236)">
+        <rect x="0" y="14" width="90" height="46" rx="4" fill="#DFD3B4" stroke="#A08C68" stroke-width="2"/>
+        <path d="M-6,16 L45,-4 L96,16 Z" fill="#8B5A3C" stroke="#6B4A32"/>
+        <rect x="32" y="30" width="26" height="30" fill="#5B4A32"/>
+        <text x="45" y="80" text-anchor="middle" font-size="15" fill="#2E2A20" font-family="KaiTi">后院仓库 · 产出</text>
+        <text x="45" y="97" text-anchor="middle" font-size="11" fill="#7A6F58">文件树 · 预览下载</text>
+        <text class="flag" x="96" y="0" font-size="15" fill="#4E6E58">✓</text>
+      </g>
+
+      <!-- 造屋场（workspace） -->
+      <g class="bld" data-lesson="t2" transform="translate(1020,240)">
+        <rect x="0" y="16" width="96" height="46" rx="4" fill="#E7DCC0" stroke="#A08C68" stroke-width="2"/>
+        <path d="M-6,18 L48,-8 L102,18 Z" fill="#8B5A3C" stroke="#6B4A32"/>
+        <rect x="10" y="28" width="30" height="34" fill="#5B4A32"/>
+        <rect x="56" y="28" width="30" height="34" fill="#5B4A32"/>
+        <text x="48" y="82" text-anchor="middle" font-size="15" fill="#2E2A20" font-family="KaiTi">造屋场 · 工作区</text>
+        <text x="48" y="99" text-anchor="middle" font-size="11" fill="#7A6F58">workspace 新建</text>
+        <text class="flag" x="102" y="0" font-size="15" fill="#4E6E58">✓</text>
+      </g>
+    </svg>
+  </div>
+
+  <div id="prog">
+    <span class="seal">修行</span>
+    <div id="progbar"><div id="progfill"></div></div>
+    <span id="progtext">0 / 12</span>
+  </div>
+
+  <div class="sec">
+    <h2>新手十二课</h2>
+    <div class="note">每课都锚定 dsh 原生界面的一处真实功能。点到园里哪个亭子，就去学哪门课。绿勾是「园况自动认定」，手动的课自己按「认领」。</div>
+    <div id="lessons"></div>
+  </div>
+
+  <footer>
+    <div>墨溪别院 v0.2 · dsh web 插件（@ninjaml/inkbrook-manor）—— 对话、审批、提问、任务、技能全部由 dsh 原生界面承担；庄园只负责引路与记账。</div>
+    <div>旧试验场（bridge 版）仍在原位保留：inkbrook/web/inkbrook-v0.1.html</div>
+  </footer>
+</main>
+
+<div id="modal"><div class="card">
+  <h3 id="mTitle"></h3>
+  <div class="body" id="mBody"></div>
+  <div class="path" id="mPath"></div>
+  <div class="btns">
+    <span class="act" id="mClaim" style="display:none">✓ 我做到了，认领</span>
+    <span class="act" id="mClose">合上</span>
+  </div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+/* ============ 十二课课程表（每课锚定 dsh 原生 UI 真实功能） ============ */
+const LESSONS = [
+  {id:'t1', no:'第一课', name:'拜谒墨伯', icon:'💬',
+   what:'对管家说第一句话。dsh 的会话（session）从这里开始：流式回复、思考过程、工具调用都会实时出现在对话里。',
+   where:'原生界面 → 首页输入条 → 随便说一句「你能做什么？」',
+   go:'/', detect:'auto-sessions'},
+  {id:'t2', no:'第二课', name:'造屋安家', icon:'🏗️',
+   what:'给 agent 开一块工作区（workspace）。agent 干活只在自己屋里，产物落在工作区目录——这就是沙箱的边界。',
+   where:'原生界面 → 新建工作区 / 打开一个项目目录',
+   go:'/', detect:'manual'},
+  {id:'t3', no:'第三课', name:'授以技能', icon:'📜',
+   what:'给 agent 装技能（skills）。技能是可复用的手艺手册：装进屋里，agent 干活时会自己翻出来用。',
+   where:'原生界面 → 技能面板（或设置）→ 挑一个安装',
+   go:'/', detect:'auto-skills'},
+  {id:'t4', no:'第四课', name:'派工下单', icon:'📮',
+   what:'把一个活派出去：任务（jobs）或子代理（subagent）。agent 会自己拆步骤，一步一停地干。',
+   where:'原生界面 → 让 agent「把这件事做成任务」，或直接下达多步任务',
+   go:'/', detect:'manual'},
+  {id:'t5', no:'第五课', name:'观其做工', icon:'👀',
+   what:'打开轨迹视图，看 agent 的每一步：思考了什么、调了哪个工具、传了什么参数、结果如何。看懂这个，你就看懂了 agent 的心。',
+   where:'原生界面 → 会话 → 轨迹（Trajectory）视图 / 工具调用树展开',
+   go:'/', detect:'auto-tools'},
+  {id:'t6', no:'第六课', name:'收取产出', icon:'📦',
+   what:'agent 干完活会在工作区留下文件：代码、文档、图片。到文件树里找它们，可以直接预览和下载。',
+   where:'原生界面 → 侧栏文件树 / 会话里的交付物卡片',
+   go:'/', detect:'manual'},
+  {id:'t7', no:'第七课', name:'管家要钥匙', icon:'🗝️',
+   what:'agent 做敏感操作（跑命令、写工作区外的文件）时会先递审批卡：允许一次 / 总是允许 / 拒绝。这是你的最后一道闸门。',
+   where:'干活途中弹出审批卡时 → 亲手按一次「允许」',
+   go:'/', detect:'manual'},
+  {id:'t8', no:'第八课', name:'出个选择题', icon:'❓',
+   what:'agent 拿不准时会主动向你提问：弹出选项卡（可多选、可「其他」自己写）。你点哪个，它就照哪个走。',
+   where:'让 agent「做个方案给我选」→ 它提问时点一个选项',
+   go:'/', detect:'manual'},
+  {id:'t9', no:'第九课', name:'终端房串门', icon:'🖥️',
+   what:'侧栏内置终端：不用离开 dsh 就能跑命令。agent 的命令也在这里跑，沙箱边界一目了然。',
+   where:'原生界面 → 左侧栏 → 终端面板 → 跑一条命令',
+   go:'/', detect:'manual'},
+  {id:'t10', no:'第十课', name:'模型阁点将', icon:'🎭',
+   what:'同一个 harness 可以配不同的模型。到设置里看看模型选择器，换个模型再聊一句，感受差别。',
+   where:'原生界面 → 输入条模型选择器 / 设置 → 模型',
+   go:'/', detect:'manual'},
+  {id:'t11', no:'第十一课', name:'定时钟上弦', icon:'⏰',
+   what:'定时任务（schedule）：让 agent 每天定时干一件事，比如早上八点汇报天气。上一次弦，天天自动。',
+   where:'原生界面 → 定时任务面板 → 新建一条',
+   go:'/', detect:'manual'},
+  {id:'t12', no:'第十二课', name:'法器铺淘宝', icon:'🔌',
+   what:'MCP 连接器与插件市场：给 harness 接上外部世界的法器——浏览器、搜索、企业服务，都能即插即用。',
+   where:'原生界面 → 插件管理 / 插件市场 → 逛一圈，装一个感兴趣的',
+   go:'/', detect:'manual'},
+];
+
+/* ============ 状态与渲染 ============ */
+const API='/plugins/inkbrook-manor/api/';
+let trials={}, snap=null;
+
+function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2600); }
+async function api(p,opt){ const r=await fetch(API+p,Object.assign({headers:{'Content-Type':'application/json'}},opt||{})); return r.json(); }
+
+function isDone(l){
+  const t=trials[l.id];
+  if(t&&t.done) return true;
+  return autoDone(l);
+}
+function autoDone(l){
+  if(!snap) return false;
+  if(l.detect==='auto-sessions') return (snap.sessions&&snap.sessions.count>0);
+  if(l.detect==='auto-skills') return (snap.skillsTotal||0)>0;
+  if(l.detect==='auto-tools') return (snap.sessions&&snap.sessions.toolSignal>0);
+  return false;
+}
+function detectLabel(l){
+  if(l.detect==='manual') return '手动认领';
+  return autoDone(l)?'园况已认定':'园况未认定（去园里做一次就亮）';
+}
+
+function renderLessons(){
+  const box=document.getElementById('lessons'); box.innerHTML='';
+  for(const l of LESSONS){
+    const done=isDone(l);
+    const div=document.createElement('div');
+    div.className='lesson'+(done?' done':'');
+    div.innerHTML=`<span class="no">${l.no} · ${l.id}</span>
+      <h3>${l.icon} ${l.name}</h3>
+      <div class="what">${l.what}</div>
+      <div class="where">📍 ${l.where}</div>`;
+    const row=document.createElement('div'); row.className='row';
+    const go=document.createElement('a'); go.className='act'; go.href=l.go; go.target='_blank'; go.textContent='前往园里';
+    const st=document.createElement('span'); st.className='st'; st.textContent=done?'✓ 完成':detectLabel(l);
+    row.append(go,st);
+    if(!done&&l.detect==='manual'){
+      const cl=document.createElement('span'); cl.className='act claim'; cl.textContent='认领';
+      cl.addEventListener('click',()=>claim(l,cl));
+      row.append(cl);
+    }
+    div.appendChild(row);
+    box.appendChild(div);
+  }
+  const n=LESSONS.filter(isDone).length;
+  document.getElementById('progfill').style.width=(n/LESSONS.length*100)+'%';
+  document.getElementById('progtext').textContent=n+' / '+LESSONS.length;
+  /* 地图旗标 */
+  document.querySelectorAll('.bld').forEach(g=>{
+    g.classList.toggle('done', isDone(LESSONS.find(x=>x.id===g.dataset.lesson)));
+  });
+}
+
+async function claim(l,el){
+  el.textContent='…';
+  try{
+    const j=await api('trials',{method:'POST',body:JSON.stringify({action:'set',id:l.id,done:true})});
+    if(j.ok){ trials=j.trials; renderLessons(); toast('已认领：'+l.name); }
+    else toast('认领失败：'+(j.error||'?'));
+  }catch(e){ toast('认领失败：bridge 未连接？'); }
+}
+
+/* 课程卡弹层 */
+let curLesson=null;
+function openLesson(id){
+  const l=LESSONS.find(x=>x.id===id); if(!l) return;
+  curLesson=l;
+  document.getElementById('mTitle').textContent=l.icon+' '+l.no+' · '+l.name;
+  document.getElementById('mBody').textContent=l.what;
+  document.getElementById('mPath').textContent='📍 '+l.where;
+  const cl=document.getElementById('mClaim');
+  cl.style.display=(l.detect==='manual'&&!isDone(l))?'':'none';
+  document.getElementById('modal').classList.add('show');
+}
+document.getElementById('mClose').addEventListener('click',()=>document.getElementById('modal').classList.remove('show'));
+document.getElementById('mClaim').addEventListener('click',async()=>{
+  if(!curLesson) return;
+  await claim(curLesson);
+  document.getElementById('mClaim').style.display='none';
+  renderLessons();
+});
+document.getElementById('modal').addEventListener('click',e=>{ if(e.target.id==='modal') e.target.classList.remove('show'); });
+document.querySelectorAll('.bld').forEach(g=>g.addEventListener('click',()=>openLesson(g.dataset.lesson)));
+
+/* 园况快照轮询 */
+async function refresh(){
+  try{
+    const j=await api('snapshot');
+    if(j.ok){ snap=j.snapshot;
+      document.getElementById('pSess').textContent=snap.sessions.count;
+      document.getElementById('pSkill').textContent=snap.skillsTotal;
+      document.getElementById('pTool').textContent=snap.sessions.toolSignal;
+      document.getElementById('pTime').textContent=new Date().toLocaleTimeString('zh-CN');
+    }
+  }catch(e){ document.getElementById('pTime').textContent='取不到（插件未挂载？）'; }
+  try{
+    const j=await api('trials');
+    if(j.ok) trials=j.trials||{};
+  }catch(e){}
+  renderLessons();
+}
+refresh();
+setInterval(refresh,30000);
+</script>
+</body>
+</html>
