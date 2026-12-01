@@ -1865,6 +1865,10 @@ document.querySelectorAll('#agentModal .am-hints span').forEach(el=>{
 const cfgModal=document.getElementById('cfgModal');
 let cfgId=null, cfgIsSteward=false, cfgTab='base';
 const CFG_MD_TPL='# 屋规\n\n## 工作规范\n- 产出文件一律写在当前目录（后院仓库），文件名见名知意\n- 汇报先给结论，再列关键过程\n\n## 产出要求\n- 报告用 Markdown，清单用 Markdown 表格\n- 数字要有出处，不编造\n\n## 语气\n- 简体中文，简洁专业';
+/* [P50] 管家默认文案：新装/空值即预填，主人可改。与 bridge STEWARD_DEFAULTS 保持一致 */
+const STEWARD_PERSONA_DEF='你是墨溪别院的管家墨伯，只管三件事：听主人吩咐、拆活派给合适的小屋、汇总各屋交上来的成果。写文档、查资料、整理文件这类具体活，一律派工，不自行动手。没人可派时如实说明，不硬揽。答话简洁文雅，先说结论。';
+const STEWARD_STYLE_DEF='大活先拆成小步，一单只派一间屋；优先派给当下最闲的屋；交代任务要写清产出什么、放在哪。';
+const STEWARD_MD_DEF='# 屋规 · 墨伯\n\n## 分内之事\n- 只做规划、派工、答疑、汇报，不亲自产出文件或代码\n- 主人问进度，照任务台账如实答，不编造\n\n## 派工规矩\n- 每次至多派一单，格式为 ⫸派工|屋名|任务\n- 派前看名册状态：休假或没合适人选就如实告知\n- 交代任务要写清：要什么产出、放哪里、何时交\n\n## 汇报口径\n- 简体中文，先结论后过程，简洁不啰嗦\n- 各屋交卷后汇总要点，附产出文件名';
 function cfgOpen(id,name){
   cfgId=id; cfgIsSteward=(id==='steward'); cfgTab='base';
   cfgModal.style.display='flex';
@@ -1975,8 +1979,8 @@ function loadCfgBase(){
     .then(r=>r.json()).then(j=>{
       if(j.error){ toast('读取配置失败：'+j.error); return; }
       if(cfgIsSteward){
-        document.getElementById('cfgSPersona').value=j.persona||'';
-        document.getElementById('cfgSStyle').value=j.style||'';
+        document.getElementById('cfgSPersona').value=j.persona||STEWARD_PERSONA_DEF;
+        document.getElementById('cfgSStyle').value=j.style||STEWARD_STYLE_DEF;
         document.getElementById('cfgSKey').value='';
         fetch(BRIDGE+'/api/bridge_config',{signal:AbortSignal.timeout(5000)}).then(r=>r.json()).then(g=>{
           document.getElementById('cfgSKey').placeholder=g.hasKey?('已配（'+g.masked+'）· 输入新值即换'):'sk-…';
@@ -2093,8 +2097,10 @@ function saveCfgBase(){
 function loadCfgMd(){
   fetch(BRIDGE+'/api/agents_md?id='+encodeURIComponent(cfgId),{signal:AbortSignal.timeout(5000)})
     .then(r=>r.json()).then(j=>{
-      document.getElementById('cfgMdText').value=j.content||'';
-      if(!j.exists) toast('这间还没有屋规，写一份保存即生效');
+      const def=cfgIsSteward?STEWARD_MD_DEF:'';
+      document.getElementById('cfgMdText').value=j.content||def;
+      if(!j.exists&&cfgIsSteward) toast('已预填管家屋规，可直接改，保存即生效');
+      else if(!j.exists) toast('这间还没有屋规，写一份保存即生效');
     }).catch(()=>toast('屋规读取失败（bridge 未连接）'));
 }
 function saveCfgMd(){
@@ -2107,8 +2113,9 @@ function saveCfgMd(){
 }
 document.getElementById('cfgMdTpl').addEventListener('click',()=>{
   const ta=document.getElementById('cfgMdText');
-  if(!ta.value.trim()) ta.value=CFG_MD_TPL;
-  else ta.value=ta.value.replace(/\s*$/,'\n\n')+CFG_MD_TPL;
+  const tpl=cfgIsSteward?STEWARD_MD_DEF:CFG_MD_TPL;
+  if(!ta.value.trim()) ta.value=tpl;
+  else ta.value=ta.value.replace(/\s*$/,'\n\n')+tpl;
 });
 document.getElementById('cfgSave').addEventListener('click',()=>{ if(cfgTab==='base') saveCfgBase(); else if(cfgTab==='md') saveCfgMd(); else if(cfgTab==='talent') saveCfgTalent(); });
 function skillRow(name,desc,actLabel,onAct,thumb){
