@@ -1,0 +1,21 @@
+{
+  "name": "@ninjaml/inkbrook-manor",
+  "version": "0.2.0-b",
+  "description": "墨溪别院 · 把 dsh web UI 变成一座江南庄园：/manor 承载 three.js 庄园导航与新手十二课，原生 UI 注入庄园入口。B 版内置 bridge 子进程 + 同源反向代理，装完即可对话/派工，无需外部服务",
+  "keywords": ["dsh-plugin", "dsh", "inkbrook", "manor", "threejs"],
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "MIT"
+}
