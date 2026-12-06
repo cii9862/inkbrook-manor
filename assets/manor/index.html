@@ -3555,7 +3555,7 @@ async function pollJobs(){
     const j=await r.json();
     lastJobs=j.jobs||[];
     /* [roster-guard] 台账里出现游戏不认识的小屋 id → 名册错位（桥被重启/清空），自动补同步（60s 节流） */
-    if(lastJobs.some(jb=>jb.kind==='dispatch'&&!placed.has(jb.toAgentId))&&Date.now()-(window._lastRosterSync||0)>60000){
+    if(lastJobs.some(jb=>jb.kind==='dispatch'&&!findById(jb.toAgentId))&&Date.now()-(window._lastRosterSync||0)>60000){
       window._lastRosterSync=Date.now();
       let named=0; placed.forEach(p=>{ if(p.t==='house'&&p.n) named++; });
       if(named>0) syncAgents();
@@ -3580,7 +3580,7 @@ async function pollJobs(){
       if(prev===undefined){
         jobWatch.set(jb.id, jb.status);
         if(jb.kind==='dispatch'&&(jb.status==='queued'||jb.status==='running')){   /* 新帖上板：信鸽从主宅飞向小屋 */
-          const hp=placed.get(jb.toAgentId);
+          const hp=findById(jb.toAgentId);
           if(hp&&hp.t==='house'){
             sendCarrier(MANOR_POS, new THREE.Vector3(hp.x,2.4,hp.z), {noEnv:false});
             toast('🕊 任务帖挂上任务板 → 「'+jb.toName+'」（'+jb.id+'）');
@@ -3588,7 +3588,7 @@ async function pollJobs(){
         }
       } else if(prev!==jb.status){
         jobWatch.set(jb.id, jb.status);
-        const hp=placed.get(jb.toAgentId);
+        const hp=findById(jb.toAgentId);
         if(jb.status==='done'){
           toast('「'+jb.toName+'」交卷了（'+jb.id+'）');
           if(jb.kind==='dispatch'&&hp&&hp.t==='house') sendCarrier(new THREE.Vector3(hp.x,2.4,hp.z), MANOR_POS.clone(), {direct:true});   /* 衔成果飞回主宅 */
