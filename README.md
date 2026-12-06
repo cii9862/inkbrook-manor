@@ -24,13 +24,13 @@
 源码安装（无需 npm 包）。**B 版在 `b-embedded` 分支，务必带上 `#b-embedded`**，否则会装到 `master` 上的 A 版（无内置 bridge）：
 
 ```bash
-dsh plugin --profile web add github:ci9862/inkbrook-manor#b-embedded
+dsh plugin --profile web add github:cii9862/inkbrook-manor#b-embedded
 ```
 
 或先克隆到本地：
 
 ```bash
-git clone -b b-embedded https://github.com/ci9862/inkbrook-manor.git inkbrook-manor
+git clone -b b-embedded https://github.com/cii9862/inkbrook-manor.git inkbrook-manor
 dsh plugin --profile web add ./inkbrook-manor
 ```
 
